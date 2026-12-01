@@ -1,0 +1,593 @@
+/* VOICE: 차분한 건축 모형 — 무채색, 가는 선, 여백
+   IDEA: 흰 종이로 만든 캠퍼스 매스 모형을 위에서 내려다보는 느낌
+   PICTURE: 층마다 선이 그어진 흰 박스 건물, 회색 바닥, 그림자
+   COLOUR and TYPE: 흰색·회색·먹색만, Noto Sans KR 네 가지 크기
+   LAYOUT: 왼쪽 큰 3D 지도, 오른쪽 건물 목록과 정보 카드, 좁으면 위아래로 */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f3f3f1, #121212);
+  --panel: light-dark(#ffffff, #1b1b1b);
+  --ink: light-dark(#151515, #ececec);
+  --mute: light-dark(#6b6b6b, #9a9a9a);
+  --line: light-dark(#d6d6d3, #333);
+  --soft: light-dark(#ebebe8, #242424);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    16px/1.55 "Noto Sans KR",
+    system-ui,
+    sans-serif;
+  overflow-x: clip;
+}
+header {
+  padding: 22px max(3vw, 16px) 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+h1 {
+  margin: 0;
+  font-size: clamp(24px, 3.2vw, 34px);
+  line-height: 1.1;
+  font-weight: 700;
+  text-wrap: balance;
+}
+header p {
+  margin: 0;
+  color: var(--mute);
+  font-size: 14px;
+  max-width: 62ch;
+}
+.wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  gap: 14px;
+  padding: 0 max(3vw, 16px) 22px;
+}
+.fig {
+  position: relative;
+  min-height: 560px;
+  height: calc(100vh - 120px);
+  max-height: 900px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  overflow: hidden;
+  touch-action: none;
+}
+.fig > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+}
+.fig > canvas:active {
+  cursor: grabbing;
+}
+#labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.lab {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  font-size: 12px;
+  line-height: 1.2;
+  padding: 2px 6px;
+  background: var(--panel);
+  border: 1px solid var(--ink);
+  color: var(--ink);
+  transform: translate(-50%, -100%);
+  will-change: transform;
+}
+.lab b {
+  font-weight: 700;
+  margin-right: 3px;
+}
+.lab.on {
+  border-width: 2px;
+  font-weight: 700;
+  z-index: 2;
+}
+.lab.off {
+  display: none;
+}
+.lab.sm {
+  border-style: dashed;
+  font-size: 11px;
+}
+#info {
+  overflow: auto;
+  max-height: 60vh;
+}
+.floors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 12px 0 6px;
+}
+.fbtn {
+  min-height: 38px;
+  min-width: 46px;
+  padding: 0 8px;
+  font-size: 13px;
+}
+.fdesc h3 {
+  font-size: 17px;
+  margin: 10px 0 4px;
+  line-height: 1.2;
+}
+.fdesc ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.fdesc li {
+  margin: 2px 0;
+}
+#info ul.links {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 14px;
+}
+#rt .rh {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+.rrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.rrow label {
+  width: 2.6em;
+  flex: none;
+  font-size: 14px;
+  color: var(--mute);
+}
+.rrow input {
+  flex: 1;
+  margin: 0;
+}
+.rbtns {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+.pri {
+  background: var(--ink);
+  color: var(--panel);
+}
+.pri:hover {
+  background: var(--ink);
+  opacity: 0.88;
+}
+#rOut {
+  max-height: 34vh;
+  overflow: auto;
+}
+#rOut p {
+  margin: 10px 0 4px;
+  font-size: 14px;
+}
+.rsum b {
+  font-size: 18px;
+}
+.rsteps {
+  margin: 4px 0 0;
+  padding-left: 30px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.rsteps li {
+  margin: 3px 0;
+}
+.rerr {
+  color: var(--ink);
+}
+.cands {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.cand {
+  min-height: 36px;
+  font-size: 13px;
+  padding: 0 10px;
+}
+.rtb {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+.rtbtn {
+  min-height: 36px;
+  font-size: 13px;
+  padding: 0 12px;
+}
+#rt p.muted {
+  color: var(--mute);
+  font-size: 13px;
+}
+#info p.muted {
+  color: var(--mute);
+  font-size: 13px;
+  margin-top: 6px;
+}
+.pvbtn {
+  margin: 2px 0 8px;
+}
+#pv {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(2vw, 10px);
+}
+#pv[hidden] {
+  display: none;
+}
+#pv .box {
+  background: var(--panel);
+  border: 1px solid var(--ink);
+  width: min(1200px, 100%);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+#pv .mbar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+#pv .mbar b {
+  margin-right: auto;
+  font-size: 16px;
+}
+#pv .nn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--mute);
+}
+#pv .nn svg {
+  width: 22px;
+  height: 22px;
+}
+#pv .mbody {
+  overflow: auto;
+  flex: 1;
+  background: var(--panel);
+}
+#pvC {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.tools {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: calc(100% - 90px);
+}
+button {
+  font: inherit;
+  font-size: 14px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--ink);
+  background: var(--panel);
+  color: var(--ink);
+  cursor: pointer;
+}
+button:hover {
+  background: var(--soft);
+}
+button:focus-visible,
+input:focus-visible,
+.item:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--panel);
+}
+.compass {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  width: 56px;
+  height: 56px;
+  border: 1px solid var(--ink);
+  border-radius: 50%;
+  background: var(--panel);
+  display: grid;
+  place-items: center;
+}
+.compass svg {
+  width: 40px;
+  height: 40px;
+}
+.hint {
+  position: absolute;
+  left: 12px;
+  bottom: 10px;
+  font-size: 13px;
+  color: var(--mute);
+  background: var(--panel);
+  padding: 2px 8px;
+}
+.err {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  color: var(--mute);
+}
+aside {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: calc(100vh - 120px);
+  min-height: 560px;
+}
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 16px;
+}
+#info h2 {
+  margin: 0 0 2px;
+  font-size: 22px;
+  line-height: 1.2;
+}
+#info .code {
+  font-size: 13px;
+  color: var(--mute);
+}
+#info .fl {
+  margin: 8px 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+#info p {
+  margin: 0;
+  font-size: 15px;
+}
+#info .src {
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--mute);
+}
+.listcard {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+}
+.listcard label {
+  display: block;
+  padding: 14px 16px 6px;
+  font-size: 13px;
+  color: var(--mute);
+}
+input {
+  font: inherit;
+  font-size: 16px;
+  margin: 0 16px 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--ink);
+  background: var(--panel);
+  color: var(--ink);
+  min-height: 44px;
+}
+#list {
+  overflow: auto;
+  padding: 0 8px 12px;
+  flex: 1;
+}
+.grp {
+  font-size: 13px;
+  color: var(--mute);
+  padding: 10px 8px 4px;
+}
+.item {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  min-height: 40px;
+  padding: 6px 8px;
+  background: none;
+}
+.item .c {
+  width: 38px;
+  flex: none;
+  font-size: 13px;
+  color: var(--mute);
+}
+.item .f {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--mute);
+  white-space: nowrap;
+}
+.item.on {
+  background: var(--ink);
+  color: var(--panel);
+}
+.item.on .c,
+.item.on .f {
+  color: var(--panel);
+}
+footer {
+  padding: 0 max(3vw, 16px) 26px;
+  font-size: 13px;
+  color: var(--mute);
+}
+footer a {
+  color: inherit;
+}
+@media (max-width: 900px) {
+  .wrap {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fig {
+    height: 64vh;
+    min-height: 420px;
+  }
+  aside {
+    max-height: none;
+    min-height: 0;
+  }
+  #list {
+    max-height: 420px;
+  }
+}
+@media (max-width: 520px) {
+  .lab {
+    font-size: 11px;
+    padding: 1px 4px;
+  }
+  .lab span {
+    display: none;
+  }
+  button {
+    padding: 0 10px;
+    font-size: 13px;
+  }
+}
+#gFx {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#gHud {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  width: min(600px, calc(100% - 24px));
+  background: var(--panel);
+  border: 1px solid var(--ink);
+  color: var(--ink);
+}
+#gHud[hidden] {
+  display: none;
+}
+#gHud .gbar {
+  height: 3px;
+  background: var(--line);
+}
+#gHud .gbar i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--ink);
+}
+#gHud .grow {
+  display: flex;
+  gap: 8px 10px;
+  align-items: center;
+  padding: 8px 10px;
+  flex-wrap: wrap;
+}
+#gHud .gtx {
+  flex: 1 1 220px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+#gHud .gbt {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+#gHud button {
+  min-height: 38px;
+  font-size: 13px;
+  padding: 0 10px;
+}
+.fig.guiding .hint {
+  display: none;
+}
+#rOut {
+  position: relative;
+}
+.gbtns {
+  margin-top: 6px;
+}
+.gbtns button {
+  min-height: 36px;
+  font-size: 13px;
+  padding: 0 10px;
+}
+.rsteps li.now {
+  font-weight: 700;
+  background: var(--soft);
+  margin-left: -6px;
+  padding-left: 6px;
+}
+
+/* 편집 도우미: Shift+클릭 좌표 표시 */
+#coord {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 6;
+  background: var(--panel);
+  border: 1px solid var(--ink);
+  padding: 4px 8px;
+  font-size: 13px;
+}
+#coord[hidden] {
+  display: none;
+}
+
+/* 경로 선택: 계단 없는 길 · 비 안 맞는 길 */
+.ropts{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 8px}
+.ropts label{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 10px;border:1px solid var(--line);cursor:pointer;font-size:14px}
+.ropts label:has(input:checked){border-color:var(--ink);background:var(--ink);color:var(--panel)}
+.ropts input{accent-color:var(--ink);margin:0}
+.onote{margin:0 0 6px;font-size:13px}
