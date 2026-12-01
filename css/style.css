@@ -591,3 +591,27 @@ footer a {
 .ropts label:has(input:checked){border-color:var(--ink);background:var(--ink);color:var(--panel)}
 .ropts input{accent-color:var(--ink);margin:0}
 .onote{margin:0 0 6px;font-size:13px}
+
+/* 휴대폰 화면 정리 · 불러오는 중 · 지도 위 안내창 */
+.t-sm,.h-touch{display:none}
+#ld{position:absolute;inset:0;display:grid;place-items:center;background:var(--panel);color:var(--mute);font-size:15px;z-index:6}
+#tapc{position:absolute;left:10px;right:10px;bottom:10px;background:var(--panel);border:1px solid var(--ink);color:var(--ink);padding:8px 10px 10px 12px;z-index:4;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+#tapc .tc1{display:flex;align-items:center;gap:8px}
+#tapc .tc1 b{font-size:16px;white-space:nowrap}
+#tapc .tc1 span{flex:1;color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tapc .tcx{min-height:34px;padding:0 10px;border:none;background:none;font-size:16px}
+#tapc .tc2{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+#tapc .tc2 .rtb{display:contents}
+#tapc .tc2 button{min-height:38px;padding:0 12px;font-size:13px}
+#tapc .tc2 .rtbtn[data-rt=from]{background:var(--ink);color:var(--panel)}
+.fig.guiding #tapc{display:none}
+.fig:has(#tapc:not([hidden])) .hint{display:none}
+@media(min-width:901px){#tapc{display:none!important}}
+@media(pointer:coarse){.hint .h-mouse{display:none}.hint .h-touch{display:inline}}
+@media(max-width:520px){
+  .tools{left:8px;top:8px;gap:4px;max-width:calc(100% - 64px);flex-wrap:nowrap}
+  .tools button{min-height:32px;padding:0 8px;font-size:12px;white-space:nowrap}
+  .tools .t-lg{display:none}.tools .t-sm{display:inline}
+  .compass{width:44px;height:44px;right:8px;top:8px}
+  .hint{font-size:12px}
+}

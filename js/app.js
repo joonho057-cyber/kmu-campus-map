@@ -1,4 +1,4 @@
-{
+setTimeout(() => {
   // 건물 윤곽: 오픈스트리트맵(OSM) 좌표를 캠퍼스 중심(37.6112, 126.9968) 기준 미터로 변환한 값 [x(동쪽+), z(남쪽+)]
   const OSM = {
     0: "131,17 152,-11 157,-7 168,-9 184,4 187,24 175,41 154,44 137,31 136,21",
@@ -1802,8 +1802,13 @@
     const camera = new THREE.PerspectiveCamera(38, 1, 1, 6000);
     const HT = new THREE.Vector3(-34, 30, -5);
     const homeP = () => {
-      const a = Math.max(0.5, camera.aspect),
-        d = Math.max(640, (320 / (Math.tan((19 * Math.PI) / 180) * a)) * 1.05);
+      const a = Math.max(0.5, camera.aspect);
+      if (a < 1) {
+        const d = 296 / (Math.tan((19 * Math.PI) / 180) * a),
+          el = (58 * Math.PI) / 180;
+        return new THREE.Vector3(HT.x, HT.y + d * Math.sin(el), HT.z + d * Math.cos(el));
+      }
+      const d = Math.max(640, (320 / (Math.tan((19 * Math.PI) / 180) * a)) * 1.05);
       return new THREE.Vector3(HT.x, HT.y + d * 0.7, HT.z + d * 0.71);
     };
     camera.position.set(-34, 520, 520);
@@ -2731,6 +2736,10 @@
     const resize = () => {
       W = fig.clientWidth;
       Hh = fig.clientHeight;
+      if (typeof labs !== "undefined")
+        labs.forEach((l) => {
+          l._w = 0;
+        });
       renderer.setSize(W, Hh, false);
       camera.aspect = W / Hh;
       camera.updateProjectionMatrix();
@@ -2773,6 +2782,7 @@
       applyTheme();
       renderInfo();
       renderList();
+      if (window.__tapCard) window.__tapCard();
       labs.forEach((l, k) => l.classList.toggle("on", k === i));
       if (move && i >= 0) {
         const b = B[i],
@@ -3854,6 +3864,7 @@
     }
     async function runRoute(quiet) {
       quiet = quiet === true;
+      if (!quiet && document.activeElement && document.activeElement.blur) document.activeElement.blur();
       await ensureGraph();
       const a = resolve(rFrom.value),
         b = resolve(rTo.value);
@@ -3976,13 +3987,43 @@
       (c.dataset.w === "from" ? rFrom : rTo).value = c.dataset.v;
       runRoute();
     });
-    info.addEventListener("click", (e) => {
+    const onRtBtn = (e) => {
       const t = e.target.closest(".rtbtn");
-      if (!t) return;
+      if (!t) return false;
       (t.dataset.rt === "from" ? rFrom : rTo).value = t.dataset.v;
       if (rFrom.value && rTo.value) runRoute();
-      else (t.dataset.rt === "from" ? rTo : rFrom).focus();
+      else {
+        const nx = t.dataset.rt === "from" ? rTo : rFrom;
+        document.getElementById("rt").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+        setTimeout(() => nx.focus({ preventScroll: true }), reduce ? 0 : 350);
+      }
+      return true;
+    };
+    info.addEventListener("click", onRtBtn);
+    const tapc = document.getElementById("tapc");
+    tapc.addEventListener("click", (e) => {
+      if (onRtBtn(e)) return;
+      if (e.target.closest("[data-more]"))
+        info.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+      else if (e.target.closest("[data-x]")) select(-1);
     });
+    window.__tapCard = () => {
+      if (sel < 0) {
+        tapc.hidden = true;
+        return;
+      }
+      const b = B[sel];
+      tapc.innerHTML =
+        '<div class="tc1"><b>' +
+        (b.c ? esc(b.c) + " " : "") +
+        esc(b.n) +
+        "</b><span>" +
+        esc(floorsText(b) || "") +
+        '</span><button type="button" class="tcx" data-x aria-label="닫기">✕</button></div><div class="tc2">' +
+        rtButtons(b) +
+        '<button type="button" data-more>자세히</button></div>';
+      tapc.hidden = false;
+    };
     setTimeout(() => {
       ensureGraph().catch((e) => console.error(e));
     }, 300);
@@ -4453,7 +4494,8 @@
         (G ? Math.atan2(camera.position.x - tg.x, camera.position.z - tg.z) : controls.getAzimuthalAngle()) +
         "rad)";
       if (showLab) {
-        const dist = camera.position.distanceTo(tg);
+        const dist = camera.position.distanceTo(tg),
+          LP = [];
         for (const b of B) {
           const l = labs[b.i];
           if (b.nolab || (b.m && b.i !== sel && dist > 420) || (b.hid && b.i !== sel)) {
@@ -4470,16 +4512,39 @@
             continue;
           }
           l.classList.remove("off");
-          l.style.transform =
-            "translate(" +
-            (((v.x + 1) / 2) * W).toFixed(1) +
-            "px," +
-            (((1 - v.y) / 2) * Hh).toFixed(1) +
-            "px) translate(-50%,-100%)";
+          if (!l._w) {
+            l._w = l.offsetWidth;
+            l._h = l.offsetHeight;
+          }
+          LP.push({ l, x: ((v.x + 1) / 2) * W, y: ((1 - v.y) / 2) * Hh, w: l._w, h: l._h, s: b.i === sel ? 1 : 0 });
         }
+        // 겹치는 이름표는 위로 비켜 쌓기(선택한 건물, 화면 아래쪽 이름표가 먼저 자리를 잡음)
+        LP.sort((p, q) => q.s - p.s || q.y - p.y);
+        const pl = [];
+        for (const p of LP) {
+          let y = p.y;
+          for (let k = 0; k < 4; k++) {
+            const h = pl.find(
+              (r) =>
+                p.x - p.w / 2 < r.x + r.w / 2 + 2 &&
+                p.x + p.w / 2 > r.x - r.w / 2 - 2 &&
+                y - p.h < r.y + 1 &&
+                y > r.y - r.h - 1,
+            );
+            if (!h) break;
+            y = h.y - h.h - 2;
+          }
+          pl.push({ x: p.x, y, w: p.w, h: p.h });
+          p.l.style.transform = "translate(" + p.x.toFixed(1) + "px," + y.toFixed(1) + "px) translate(-50%,-100%)";
+        }
+        LP.length = 0;
       }
     }
     requestAnimationFrame(loop);
+    {
+      const ld = document.getElementById("ld");
+      if (ld) requestAnimationFrame(() => ld.remove());
+    }
   }
   function select(i, move) {
     if (window.__select) window.__select(i, move);
@@ -4489,4 +4554,4 @@
       renderList();
     }
   }
-}
+}, 30);
