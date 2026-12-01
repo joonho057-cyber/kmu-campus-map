@@ -2709,6 +2709,34 @@ setTimeout(() => {
     }
     applyTheme();
     new MutationObserver(applyTheme).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    // 화면 밝기 바꾸기 버튼(기본은 어두운 화면, 고른 값은 이 브라우저에 기억)
+    {
+      const bt = document.getElementById("bTheme");
+      if (bt) {
+        const SUN =
+            '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></g></svg>',
+          MOON =
+            '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.6A8.5 8.5 0 0 1 9.4 4a8.5 8.5 0 1 0 10.6 10.6z" fill="currentColor"/></svg>';
+        const upd = () => {
+          const d = isDark();
+          bt.innerHTML = d ? SUN : MOON;
+          const t = d ? "밝은 화면으로 바꾸기" : "어두운 화면으로 바꾸기";
+          bt.setAttribute("aria-label", t);
+          bt.title = t;
+          const m = document.querySelector("meta[name=theme-color]");
+          if (m) m.content = d ? "#121212" : "#f3f3f1";
+        };
+        upd();
+        new MutationObserver(upd).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+        bt.addEventListener("click", () => {
+          const t = isDark() ? "light" : "dark";
+          root.dataset.theme = t;
+          try {
+            localStorage.setItem("kmu-theme", t);
+          } catch (e) {}
+        });
+      }
+    }
     matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
 
     const labs = B.map((b) => {

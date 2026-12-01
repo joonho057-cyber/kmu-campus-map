@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-theme="dark">
 <head>
 <meta charset="utf-8">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('kmu-theme')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>국민대 3D 캠퍼스맵</title>
 <meta name="description" content="국민대학교 북악캠퍼스 3D 지도와 건물 안팎 길찾기">
-<meta name="theme-color" content="#f3f3f1" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#121212">
 <link rel="icon" href="icons/favicon.png" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet"></noscript>
@@ -15,6 +15,7 @@
 <body>
 <header>
   <h1>국민대학교 북악캠퍼스 3D 지도</h1>
+  <button type="button" id="bTheme" class="thm" aria-label="밝은 화면으로 바꾸기"></button>
 </header>
 <div class="wrap">
   <div class="fig" id="fig">
