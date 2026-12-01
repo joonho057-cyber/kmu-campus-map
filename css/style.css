@@ -628,3 +628,25 @@ header{align-items:center}
 .thm{width:40px;min-height:40px;padding:0;display:grid;place-items:center;border-radius:50%;flex:none}
 .thm svg{width:20px;height:20px}
 @media(max-width:520px){header{flex-wrap:nowrap;gap:8px}h1{font-size:22px}}
+
+/* 이름표 누르기, 안내창 '다음', 휴대폰 단계 목록 펼치기, 가로 화면 */
+#labels .lab.tap{pointer-events:auto;cursor:pointer}
+#gHud .gnx{padding:0 10px 8px;margin-top:-2px;font-size:13px;color:var(--mute);line-height:1.35}
+#gHud .gnx[hidden]{display:none}
+@media(max-width:900px){#rOut{max-height:none;overflow:visible}}
+@media(orientation:landscape) and (max-height:520px){
+  header{padding:8px 16px}
+  h1{font-size:20px}
+  .fig{height:calc(100vh - 64px);height:calc(100svh - 64px);min-height:0}
+}
+
+/* 낮은 가로 화면: 휴대폰처럼 짧은 버튼·코드 이름표 */
+@media(orientation:landscape) and (max-height:520px){
+  .lab{font-size:11px;padding:1px 4px}.lab span{display:none}
+  .tools{left:8px;top:8px;gap:4px}
+  .tools button{min-height:32px;padding:0 8px;font-size:12px;white-space:nowrap}
+  .tools .t-lg{display:none}.tools .t-sm{display:inline}
+  .compass{width:44px;height:44px;right:8px;top:8px}
+  .hint{font-size:12px}
+  #gHud .grow{padding:6px 8px}#gHud .gtx{font-size:14px}#gHud button{min-height:32px}
+}

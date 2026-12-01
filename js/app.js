@@ -1662,6 +1662,7 @@ setTimeout(() => {
   function openPlan(b, k) {
     const p = PLANS[b.n][k];
     pvT.textContent = b.n + " " + fLab(k) + " 평면도";
+    if (pv.hidden) hPush("pv");
     pv.hidden = false;
     pvBig = false;
     pvC.style.width = "100%";
@@ -1723,14 +1724,35 @@ setTimeout(() => {
     pvC.style.width = pvBig ? "260%" : "100%";
     pvZ.textContent = pvBig ? "맞춤" : "확대";
   });
-  document.getElementById("pvX").addEventListener("click", () => {
+  // 뒤로 가기 기록: 창을 열 때 한 칸 쌓고, 뒤로 가기는 열린 창부터 닫음
+  function hPush(k) {
+    try {
+      history.pushState({ kmu: k }, "");
+    } catch (e) {}
+  }
+  function hPop(k) {
+    try {
+      if (history.state && history.state.kmu === k) history.back();
+    } catch (e) {}
+  }
+  const closePv = () => {
+    if (pv.hidden) return;
     pv.hidden = true;
-  });
+    hPop("pv");
+  };
+  document.getElementById("pvX").addEventListener("click", closePv);
   pv.addEventListener("click", (e) => {
-    if (e.target === pv) pv.hidden = true;
+    if (e.target === pv) closePv();
   });
   addEventListener("keydown", (e) => {
-    if (e.key === "Escape") pv.hidden = true;
+    if (e.key === "Escape") closePv();
+  });
+  addEventListener("popstate", () => {
+    if (!pv.hidden) {
+      pv.hidden = true;
+      return;
+    }
+    if (sel >= 0 && !document.getElementById("tapc").hidden) select(-1);
   });
   const isDarkUI = () =>
     document.documentElement.dataset.theme === "dark" ||
@@ -1749,10 +1771,21 @@ setTimeout(() => {
       flr = v;
       renderInfo();
     }
+    if (typeof showMap === "function") showMap();
   });
+  const NARROW = matchMedia("(max-width:900px)");
+  const showMap = () => {
+    if (!NARROW.matches) return;
+    const r = fig.getBoundingClientRect();
+    if (r.top < -40 || r.top > innerHeight * 0.4)
+      fig.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  };
   list.addEventListener("click", (e) => {
     const t = e.target.closest(".item");
-    if (t) select(+t.dataset.i, true);
+    if (t) {
+      select(+t.dataset.i, true);
+      showMap();
+    }
   });
   q.addEventListener("input", renderList);
   renderList();
@@ -1806,6 +1839,11 @@ setTimeout(() => {
       if (a < 1) {
         const d = 296 / (Math.tan((19 * Math.PI) / 180) * a),
           el = (58 * Math.PI) / 180;
+        return new THREE.Vector3(HT.x, HT.y + d * Math.sin(el), HT.z + d * Math.cos(el));
+      }
+      if (a > 1.9) {
+        const d = 760,
+          el = (56 * Math.PI) / 180;
         return new THREE.Vector3(HT.x, HT.y + d * Math.sin(el), HT.z + d * Math.cos(el));
       }
       const d = Math.max(640, (320 / (Math.tan((19 * Math.PI) / 180) * a)) * 1.05);
@@ -2743,6 +2781,13 @@ setTimeout(() => {
       const d = document.createElement("div");
       d.className = "lab" + (b.kind ? " sm" : "");
       d.innerHTML = (b.c && b.c !== "P" ? "<b>" + esc(b.c) + "</b>" : "") + "<span>" + esc(b.n) + "</span>";
+      if (!b.hid && b.kind !== "bridge" && b.kind !== "stand") {
+        d.classList.add("tap");
+        d.addEventListener("click", (e) => {
+          e.stopPropagation();
+          select(b.i, true);
+        });
+      }
       labWrap.appendChild(d);
       return d;
     });
@@ -2804,6 +2849,12 @@ setTimeout(() => {
     }
     window.__select = function (i, move) {
       if (G) stopGuide();
+      {
+        const tc = document.getElementById("tapc"),
+          nar = matchMedia("(max-width:900px)").matches;
+        if (nar && i >= 0 && sel < 0) hPush("sel");
+        else if (i < 0 && sel >= 0) hPop("sel");
+      }
       if (i !== sel && flr !== null) setFloor(null, true);
       sel = i;
       underView();
@@ -3571,6 +3622,15 @@ setTimeout(() => {
       for (const s of out)
         if (!s.u && (s.k === "hall" || s.k === "vert" || s.k === "in" || s.k === "out") && s.b !== b0 && s.b !== b1)
           s.u = 1;
+      // 바깥 길 다음에 들어갈 곳(없으면 도착지)을 '…쪽으로'에 씀
+      for (let k = 0; k < out.length; k++) {
+        const s = out[k];
+        if (s.k !== "outdoor") continue;
+        const n = out[k + 1];
+        if (n && n.k === "in")
+          s.to = isBox(n.b) ? disp(n.b) + " 입구" : disp(n.b) + (n.f !== 1 ? " " + fLab(n.f) : "") + " 출입구";
+        else if (!n && res.toName) s.to = res.toName;
+      }
       return out;
     }
     const disp = (n) => (n === GKn ? "경상·경영·국제관" : n);
@@ -3580,15 +3640,21 @@ setTimeout(() => {
     };
     function stepText(s) {
       const m = (x) => Math.max(1, Math.round(x / 5) * 5) + "m";
+      const upDoor = (f, inn) =>
+        f === 1
+          ? ""
+          : inn
+            ? " · 밖에서 바로 " + fLab(f) + "으로 이어지는 문"
+            : " · " + fLab(f) + "에서 바로 바깥으로 이어지는 문";
       switch (s.k) {
         case "outdoor":
-          return "야외 길로 약 " + m(s.d) + (s.st ? " (계단 포함)" : "");
+          return "야외 길로 약 " + m(s.d) + (s.st ? " (계단 포함)" : "") + (s.to ? " · " + s.to + " 쪽으로" : "");
         case "hall":
           return disp(s.b) + " " + fLab(s.f) + " 안에서 약 " + m(s.d);
         case "in":
-          return disp(s.b) + " 출입구로 들어가기" + (isBox(s.b) ? "" : " (" + fLab(s.f) + ")");
+          return disp(s.b) + " 출입구로 들어가기" + (isBox(s.b) ? "" : " (" + fLab(s.f) + ")" + upDoor(s.f, true));
         case "out":
-          return disp(s.b) + " 출입구로 나가기" + (isBox(s.b) ? "" : " (" + fLab(s.f) + ")");
+          return disp(s.b) + " 출입구로 나가기" + (isBox(s.b) ? "" : " (" + fLab(s.f) + ")" + upDoor(s.f, false));
         case "vert":
           if (s.be && s.be !== s.b && isBox(s.be))
             return disp(s.be) + " 출구로 올라가기" + (RO.noStair ? " (엘리베이터)" : " (계단·엘리베이터)");
@@ -3935,6 +4001,7 @@ setTimeout(() => {
         return;
       }
       const res = findRoute(sid, tid);
+      if (res) res.toName = b.label;
       if (!res) {
         rOut.innerHTML = '<p class="rerr">이어지는 길을 찾지 못했어요.</p>';
         return;
@@ -4097,9 +4164,10 @@ setTimeout(() => {
     hud.hidden = true;
     hud.setAttribute("role", "status");
     hud.innerHTML =
-      '<div class="gbar"><i></i></div><div class="grow"><span class="gtx"></span><span class="gbt"></span></div>';
+      '<div class="gbar"><i></i></div><div class="grow"><span class="gtx"></span><span class="gbt"></span></div><div class="gnx"></div>';
     fig.appendChild(hud);
-    const hudTx = hud.querySelector(".gtx"),
+    const hudNx = hud.querySelector(".gnx"),
+      hudTx = hud.querySelector(".gtx"),
       hudBar = hud.querySelector(".gbar i"),
       hudBt = hud.querySelector(".gbt");
     const RUNB = [
@@ -4112,8 +4180,10 @@ setTimeout(() => {
         ["fit", "전체 보기"],
         ["close", "닫기"],
       ];
-    function hudSet(txt, btns, sc) {
+    function hudSet(txt, btns, sc, nx) {
       hud.hidden = false;
+      hudNx.textContent = nx || "";
+      hudNx.hidden = !nx;
       fig.classList.add("guiding");
       if (hudTx.textContent !== txt) hudTx.textContent = txt;
       hudTx.classList.toggle("sc", !!sc);
@@ -4357,7 +4427,7 @@ setTimeout(() => {
         dot.visible = true;
         dot.position.copy(s0);
       }
-      hudSet("출발 · " + rRes.a, RUNB);
+      hudSet("출발 · " + rRes.a, RUNB, 0, rRes.st.length ? "다음: " + stepText(rRes.st[0]) : "");
       hudBar.style.width = "0%";
       liShow(0);
     }
@@ -4434,7 +4504,12 @@ setTimeout(() => {
         if (g.kd < g.k && now - g.kdT > 900) {
           g.kd++;
           g.kdT = now;
-          hudSet(g.kd + 1 + "/" + st.length + " · " + stepText(st[g.kd]), null, st[g.kd].u);
+          hudSet(
+            g.kd + 1 + "/" + st.length + " · " + stepText(st[g.kd]),
+            null,
+            st[g.kd].u,
+            "다음: " + (g.kd + 1 < st.length ? stepText(st[g.kd + 1]) : "도착 · " + rRes.b),
+          );
           liShow(g.kd + 1);
         }
         hudBar.style.width = ((g.s / rLen) * 100).toFixed(1) + "%";
