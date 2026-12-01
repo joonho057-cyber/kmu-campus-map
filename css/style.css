@@ -615,3 +615,10 @@ footer a {
   .compass{width:44px;height:44px;right:8px;top:8px}
   .hint{font-size:12px}
 }
+
+/* 지름길·비 안 맞는 길은 굵게, 지금 단계는 왼쪽 줄로 구분 */
+.rsteps li.now{font-weight:400;box-shadow:inset 3px 0 0 var(--ink)}
+.rsteps li.sc b{font-weight:700}
+#gHud .gtx{font-weight:400}
+#gHud .gtx.sc{font-weight:700}
+.scn{margin:6px 0 0;font-size:13px}

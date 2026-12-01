@@ -3232,7 +3232,8 @@ setTimeout(() => {
       const LO = layer(outLines, (x, z) => ty(x, z) + 0.6, { o: 1 }, attO, 40);
       const DEST = new Map(),
         HUB = {},
-        BRG = {};
+        BRG = {},
+        UD = new Set();
       let ai = 0,
         XDI = null;
       const GIN = new Map();
@@ -3309,7 +3310,10 @@ setTimeout(() => {
             return dk.get(k);
           };
         for (const l of MDECK.deck) for (let i = 0; i < l.length - 1; i++) edge(dn(l[i]), dn(l[i + 1]), "walk");
-        MDECK.doors.forEach((d, j) => edge(XDI[j], dn(d.o), "entry"));
+        MDECK.doors.forEach((d, j) => {
+          edge(XDI[j], dn(d.o), "entry");
+          UD.add(dn(d.o));
+        });
         edge(dn(MDECK.exit), LO.ids[iMX], "step");
       }
       GDOORS.forEach((g, j) => {
@@ -3322,6 +3326,7 @@ setTimeout(() => {
           edge(inn, h, "walk");
         }
         edge(inn, LO.ids[iGD + j], "entry");
+        UD.add(LO.ids[iGD + j]);
       });
       const pk = B.find((x) => x.kind === "park"),
         PK = {};
@@ -3336,6 +3341,7 @@ setTimeout(() => {
       for (const bx of B.filter((x) => x.kind === "pbox")) {
         const top = node(bx.x, bx.z, bx.base + 0.5, { b: bx.n, f: 1 }),
           o = DEST.get(bx.n);
+        UD.add(top);
         if (o != null) edge(o, top, "entry");
         let pv = top;
         for (const f of [-1, -2, -3]) {
@@ -3371,7 +3377,7 @@ setTimeout(() => {
           edge(side(l.a, l.fa, l.pa), side(l.b, l.fb, l.pb), "tunnel");
         }
       }
-      return { N, A, DEST, HUB };
+      return { N, A, DEST, HUB, UD };
     }
     // 경로 선택: RO.noStair 계단을 되도록 피함(피할 수 없으면 계단 포함), RO.dry 바깥(비 맞는) 구간을 되도록 줄임
     const RO = { noStair: false, dry: false };
@@ -3489,13 +3495,19 @@ setTimeout(() => {
           continue;
         }
         if (t === "bridge" || t === "tunnel") {
-          out.push({ k: t, a: a.c.b, b: b2.c.b, f: a.c.f, fb: b2.c.f, d: dist3(a, b2), i0: i });
+          out.push({ k: t, a: a.c.b, b: b2.c.b, f: a.c.f, fb: b2.c.f, d: dist3(a, b2), i0: i, u: 1 });
           i++;
           continue;
         }
         if (t === "entry") {
           const inside = a.c.o ? b2 : a;
-          out.push({ k: a.c.o ? "in" : "out", b: inside.c.b, f: inside.c.f, i0: i });
+          out.push({
+            k: a.c.o ? "in" : "out",
+            b: inside.c.b,
+            f: inside.c.f,
+            i0: i,
+            u: GR.UD && (GR.UD.has(res.path[i]) || GR.UD.has(res.path[i + 1])) ? 1 : 0,
+          });
           i++;
           continue;
         }
@@ -3525,6 +3537,12 @@ setTimeout(() => {
           out.push({ k: k0 === "o" ? "outdoor" : "hall", key: k0, b: a.c.b, f: a.c.f, d, st, i0: i });
         i = j;
       }
+      // 지나가기만 하는 건물(출발·도착 건물이 아닌 곳) 안의 이동·출입도 지름길·비 안 맞는 길로 표시
+      const b0 = P_[0].c.o ? null : P_[0].c.b,
+        b1 = P_[P_.length - 1].c.o ? null : P_[P_.length - 1].c.b;
+      for (const s of out)
+        if (!s.u && (s.k === "hall" || s.k === "vert" || s.k === "in" || s.k === "out") && s.b !== b0 && s.b !== b1)
+          s.u = 1;
       return out;
     }
     const disp = (n) => (n === GKn ? "경상·경영·국제관" : n);
@@ -3934,10 +3952,17 @@ setTimeout(() => {
         '<div class="rbtns gbtns"><button type="button" data-g="play">안내 다시 보기</button><button type="button" data-g="fit">전체 경로 보기</button></div><ol class="rsteps"><li>출발: ' +
         esc(a.label) +
         "</li>" +
-        st.map((s) => "<li>" + esc(stepText(s)) + "</li>").join("") +
+        st
+          .map((s) =>
+            s.u ? '<li class="sc"><b>' + esc(stepText(s)) + "</b></li>" : "<li>" + esc(stepText(s)) + "</li>",
+          )
+          .join("") +
         "<li>도착: " +
         esc(b.label) +
         "</li></ol>" +
+        (st.some((s) => s.u)
+          ? '<p class="muted scn"><b>굵은 글씨</b>는 건물 사이 지름길·비 안 맞는 길이에요.</p>'
+          : "") +
         (res.rule
           ? '<p class="muted">남쪽 건물(종합복지관·미래관·예술관)과 북쪽 건물 사이는 경상·경영·국제관 엘리베이터를 거치는 길로 안내해요.</p>'
           : "");
@@ -4059,10 +4084,11 @@ setTimeout(() => {
         ["fit", "전체 보기"],
         ["close", "닫기"],
       ];
-    function hudSet(txt, btns) {
+    function hudSet(txt, btns, sc) {
       hud.hidden = false;
       fig.classList.add("guiding");
       if (hudTx.textContent !== txt) hudTx.textContent = txt;
+      hudTx.classList.toggle("sc", !!sc);
       if (btns)
         hudBt.innerHTML = btns
           .map(
@@ -4380,7 +4406,7 @@ setTimeout(() => {
         if (g.kd < g.k && now - g.kdT > 900) {
           g.kd++;
           g.kdT = now;
-          hudSet(g.kd + 1 + "/" + st.length + " · " + stepText(st[g.kd]));
+          hudSet(g.kd + 1 + "/" + st.length + " · " + stepText(st[g.kd]), null, st[g.kd].u);
           liShow(g.kd + 1);
         }
         hudBar.style.width = ((g.s / rLen) * 100).toFixed(1) + "%";
