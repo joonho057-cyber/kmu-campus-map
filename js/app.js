@@ -852,7 +852,7 @@ setTimeout(() => {
       kind: "pole",
       ps: [ring(-173, 3, 2)],
       t: '정문 자리에 있는 높이 약 3m의 금빛 조형물이에요(2019년 2월 설치). 길찾기에서 "정문"은 이 자리를 뜻해요.',
-      note: "모양은 기둥으로 단순하게 표시",
+      note: "정문 자리를 받침대와 둥근 표지로 표시",
     },
     {
       c: "",
@@ -2585,8 +2585,10 @@ setTimeout(() => {
         mk(new THREE.SphereGeometry(0.6, 16, 12), b.i, "art").position.set(b.x, y0 + 8.9, b.z);
       }
       if (b.kind === "pole") {
-        mk(new THREE.CylinderGeometry(1.3, 1.3, 0.6, 20), b.i, "rim").position.set(b.x, y0 + 0.3, b.z);
-        mk(new THREE.CylinderGeometry(0.45, 0.6, 3, 16), b.i, "art").position.set(b.x, y0 + 2.1, b.z);
+        mk(new THREE.BoxGeometry(4.2, 0.8, 4.2), b.i, "rim").position.set(b.x, y0 + 0.4, b.z);
+        mk(new THREE.BoxGeometry(2.4, 2.2, 2.4), b.i, "rim").position.set(b.x, y0 + 1.9, b.z);
+        mk(new THREE.CylinderGeometry(0.9, 1.1, 0.4, 24), b.i, "mark").position.set(b.x, y0 + 3.2, b.z);
+        mk(new THREE.SphereGeometry(1.5, 28, 20), b.i, "mark").position.set(b.x, y0 + 4.85, b.z);
       }
     }
     for (const b of B) {
@@ -2735,7 +2737,19 @@ setTimeout(() => {
             m.material.color.setHex(b.i === sel ? p.selc : p.unk);
             continue;
           }
-          m.material.color.setHex(b.i === sel ? p.selc : r === "art" ? p.art : r === "water" ? p.water : p.bld);
+          m.material.color.setHex(
+            b.i === sel && r !== "mark"
+              ? p.selc
+              : r === "mark"
+                ? isDark()
+                  ? 0xd9ad45
+                  : 0xc8992c
+                : r === "art"
+                  ? p.art
+                  : r === "water"
+                    ? p.water
+                    : p.bld,
+          );
           continue;
         }
         m.material.color.setHex(b.i === sel ? p.selc : b.u ? p.unk : p.bld);

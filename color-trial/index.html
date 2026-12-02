@@ -349,7 +349,7 @@ const B=[
 {c:'E5',n:'영빈관',f:4,b:0,u:1,g:'E',ps:[P(OSM[57])],t:'학교를 찾은 손님이 머무는 숙소예요.'},
 {c:'',n:'구름다리',g:'S',kind:'bridge',nolab:1,nolist:1,ps:[(()=>{const l=LINKS[0],A=l.pa,Bq=l.pb,dx=Bq[0]-A[0],dz=Bq[1]-A[1],d=Math.hypot(dx,dz),nx=-dz/d*2,nz=dx/d*2;return[[A[0]+nx,A[1]+nz],[Bq[0]+nx,Bq[1]+nz],[Bq[0]-nx,Bq[1]-nz],[A[0]-nx,A[1]-nz]]})()],t:'종합복지관과 미래관을 1층부터 4층까지 층마다 잇는 구름다리예요.',note:'구름다리가 있다는 정보는 사용자가 알려 준 것이고, 위치는 두 건물이 가장 가까운 면 사이로 추정'},
 {c:'',n:'용두리',g:'A',kind:'yong',ps:[P(OSM.YONG)],t:'국민대 교상. 1993년 6월에 세워졌고, 두 마리 용이 여의주를 감싸고 오르는 모습이에요. 둘레는 인공폭포로 되어 있고, 양옆 계단을 오르면 성곡동산이 나와요.',note:'3D 모양은 단순하게 표시했고 크기는 임의'},
-{c:'',n:'Mr.Doctor (정문)',g:'A',kind:'pole',ps:[ring(-173,3,2)],t:'정문 자리에 있는 높이 약 3m의 금빛 조형물이에요(2019년 2월 설치). 길찾기에서 "정문"은 이 자리를 뜻해요.',note:'모양은 기둥으로 단순하게 표시'},
+{c:'',n:'Mr.Doctor (정문)',g:'A',kind:'pole',ps:[ring(-173,3,2)],t:'정문 자리에 있는 높이 약 3m의 금빛 조형물이에요(2019년 2월 설치). 길찾기에서 "정문"은 이 자리를 뜻해요.',note:'정문 자리를 받침대와 둥근 표지로 표시'},
 {c:'',n:'정문 분수',g:'A',m:1,kind:'fount',ps:[ring(-177,49,3.5)],t:'정문 근처에 있는 분수예요.',note:'위치: 오픈스트리트맵'},
 {c:'',n:'본부관 앞 분수',g:'A',m:1,kind:'fount',ps:[ring(66,-16,3)],t:'본부관과 경영관 사이에 있는 분수예요.',note:'위치: 오픈스트리트맵'},
 {c:'',n:'공사현장',nolab:1,lvOf:['경상·경영·국제관',16],g:'A',kind:'site',ps:[P(OSM.SQ)],t:'북악관 남쪽, 원래 민주광장이 있던 자리에서 공사가 진행 중이에요.',note:'범위는 옛 민주광장 윤곽으로 표시'}
@@ -572,7 +572,8 @@ for(const b of B){if(!b.kind)continue;
   if(b.kind==='yong'){mk(new THREE.CylinderGeometry(1.4,1.8,1.6,20),b.i,'art').position.set(b.x,y0+1.7,b.z);
     for(const ph of[0,Math.PI]){const cp=[];for(let k=0;k<=40;k++){const t=k/40,a=ph+t*Math.PI*3;cp.push(new THREE.Vector3(b.x+Math.cos(a)*1.1*(1-t*0.5),y0+2.5+t*6,b.z+Math.sin(a)*1.1*(1-t*0.5)))}mk(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cp),60,0.32,8),b.i,'art')}
     mk(new THREE.SphereGeometry(0.6,16,12),b.i,'art').position.set(b.x,y0+8.9,b.z)}
-  if(b.kind==='pole'){mk(new THREE.CylinderGeometry(1.3,1.3,0.6,20),b.i,'rim').position.set(b.x,y0+0.3,b.z);mk(new THREE.CylinderGeometry(0.45,0.6,3,16),b.i,'art').position.set(b.x,y0+2.1,b.z)}
+  if(b.kind==='pole'){mk(new THREE.BoxGeometry(4.2,0.8,4.2),b.i,'rim').position.set(b.x,y0+0.4,b.z);mk(new THREE.BoxGeometry(2.4,2.2,2.4),b.i,'rim').position.set(b.x,y0+1.9,b.z);
+    mk(new THREE.CylinderGeometry(0.9,1.1,0.4,24),b.i,'mark').position.set(b.x,y0+3.2,b.z);mk(new THREE.SphereGeometry(1.5,28,20),b.i,'mark').position.set(b.x,y0+4.85,b.z)}
 }
 for(const b of B){if(b.kind)continue;
   for(const[pi,poly] of b.ps.entries()){const pb=b.pl?b.pl[pi]:b.base;
@@ -593,12 +594,12 @@ function applyPlanColors(){if(!planMat)return;const dk=isDark();planMat.uniforms
 
 function applyTheme(){const p=PAL();renderer.setClearColor(p.bg);gMat.color.setHex(p.ground);edgeMat.color.setHex(p.edge);dashMat.color.setHex(p.edge);ringMat.color.setHex(p.ring);contMat.color.setHex(p.cont);
   if(window.__routeTheme)window.__routeTheme();roadMat.color.setHex(p.road);stepMat.color.setHex(p.step);slabMat.color.setHex(p.selc);routeMat.color.setHex(isDark()?0xffb84d:0xe8590c);applyPlanColors();drawGround();
-  for(const m of meshes){const b=B[m.userData.i];if(b.flat)continue;if(b.kind){const r=m.userData.role;if(r==='ground'){m.material.color.setHex(b.i===sel?(isDark()?0x8a8a8a:0xb0b0ab):0xffffff);continue}if(r==='park'){m.material.color.setHex(b.i===sel?p.selc:p.unk);continue}m.material.color.setHex(b.i===sel?p.selc:r==='art'?p.art:r==='water'?p.water:p.bld);continue}m.material.color.setHex(b.i===sel?p.selc:b.u?p.unk:p.bld)}}
+  for(const m of meshes){const b=B[m.userData.i];if(b.flat)continue;if(b.kind){const r=m.userData.role;if(r==='ground'){m.material.color.setHex(b.i===sel?(isDark()?0x8a8a8a:0xb0b0ab):0xffffff);continue}if(r==='park'){m.material.color.setHex(b.i===sel?p.selc:p.unk);continue}m.material.color.setHex(b.i===sel&&r!=='mark'?p.selc:r==='mark'?(isDark()?0xd9ad45:0xc8992c):r==='art'?p.art:r==='water'?p.water:p.bld);continue}m.material.color.setHex(b.i===sel?p.selc:b.u?p.unk:p.bld)}}
 applyTheme();
 new MutationObserver(applyTheme).observe(root,{attributes:true,attributeFilter:['data-theme']});
 // 화면 밝기 바꾸기 버튼(기본은 어두운 화면, 고른 값은 이 브라우저에 기억)
 {const bt=document.getElementById('bTheme');if(bt){const SUN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></g></svg>',MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.6A8.5 8.5 0 0 1 9.4 4a8.5 8.5 0 1 0 10.6 10.6z" fill="currentColor"/></svg>';
-  const upd=()=>{const d=isDark();bt.innerHTML=d?SUN:MOON;const t=d?'밝은 화면으로 바꾸기':'어두운 화면으로 바꾸기';bt.setAttribute('aria-label',t);bt.title=t;const m=document.querySelector('meta[name=theme-color]');if(m)m.content=d?'#0e141b':'#f4f1ea'};
+  const upd=()=>{const d=isDark();bt.innerHTML=d?SUN:MOON;const t=d?'밝은 화면으로 바꾸기':'어두운 화면으로 바꾸기';bt.setAttribute('aria-label',t);bt.title=t;const m=document.querySelector('meta[name=theme-color]');if(m)m.content=d?'#121212':'#f3f3f1'};
   upd();new MutationObserver(upd).observe(root,{attributes:true,attributeFilter:['data-theme']});
   bt.addEventListener('click',()=>{const t=isDark()?'light':'dark';root.dataset.theme=t;try{localStorage.setItem('kmu-theme',t)}catch(e){}})}}
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme);
