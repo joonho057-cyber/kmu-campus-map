@@ -656,11 +656,3 @@ header{align-items:center}
 #tapc [data-goto]{background:var(--ink);color:var(--panel)}
 /* 단계 목록을 누르면 그 단계로 */
 .rsteps li{cursor:pointer}
-
-/* 색 입힌 화면: 남색 밤하늘·이끼색 땅(어두운 화면), 종이색·연초록(밝은 화면), 강조는 주황 */
-:root{--bg:light-dark(#f4f1ea,#0e141b);--panel:light-dark(#fffdf8,#151d26);--ink:light-dark(#1d232b,#e8edf3);--mute:light-dark(#6c6a64,#93a0ae);--line:light-dark(#ddd8ce,#2a3542);--soft:light-dark(#ece7dc,#1c2631);--acc:light-dark(#e8590c,#ffb84d);--accInk:light-dark(#ffffff,#1a1208)}
-.pri,#tapc [data-goto],#tapc .tc2 .rtbtn[data-rt=from]{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
-.item.on{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
-.lab.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
-.rsteps li.now{box-shadow:inset 3px 0 0 var(--acc)}
-#gHud .gbar i{background:var(--acc)}
