@@ -883,7 +883,7 @@ setTimeout(() => {
       kind: "site",
       ps: [P(OSM.SQ)],
       t: "북악관 남쪽, 원래 민주광장이 있던 자리에서 공사가 진행 중이에요.",
-      note: "공사 중이라는 정보는 사용자가 알려 준 것이고, 범위는 옛 민주광장 윤곽으로 표시",
+      note: "범위는 옛 민주광장 윤곽으로 표시",
     },
   ];
   // 층별 안내: 국민대 홈페이지 북악캠퍼스 안내(2026-11-30 확인)를 요약. 항목은 | 로 구분
@@ -1231,13 +1231,20 @@ setTimeout(() => {
     },
   };
   let ROUTES = null;
-  fetch("plans/routes.json")
+  const ROUTES_P = fetch("plans/routes.json")
     .then((r) => r.json())
     .then((j) => {
       ROUTES = j;
+      return j;
     })
-    .catch(() => {});
-  const GN = { N: "북쪽", S: "남쪽", W: "서쪽", E: "동쪽", A: "야외 조형물·공사현장" };
+    .catch(() => {
+      ROUTES = {};
+      return ROUTES;
+    });
+  const GN = { N: "북쪽", S: "남쪽", W: "서쪽", E: "동쪽", A: "야외 시설" };
+  // 안내 첫 줄에 쓰는 구분: 야외 시설은 종류별로
+  const KN = { yong: "야외 조형물", pole: "야외 조형물", fount: "분수", site: "공사현장" };
+  const cD = (b) => (b.c === "P" ? "" : b.c);
   const FH = 4;
   for (const b of B) {
     if (b.lvOf) continue;
@@ -1493,7 +1500,7 @@ setTimeout(() => {
       : b.flat
         ? "지하 주차장"
         : b.u
-          ? "층수 정보 없음 (높이는 임의)"
+          ? "층수 정보 없음"
           : "지상 " + b.f + "층" + (b.b ? " · 지하 " + b.b + "층" : "");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let sel = -1,
@@ -1519,11 +1526,11 @@ setTimeout(() => {
               '" data-i="' +
               b.i +
               '"><span class="c">' +
-              esc(b.c) +
+              esc(cD(b)) +
               "</span><span>" +
               esc(b.n) +
               '</span><span class="f">' +
-              (b.flat || b.kind ? "" : b.u ? "?" : b.f + "F") +
+              (b.flat || b.kind || b.u ? "" : b.f + "F") +
               "</span></button>",
           )
           .join("");
@@ -1541,8 +1548,8 @@ setTimeout(() => {
     const b = B[sel];
     info.innerHTML =
       '<div class="code">' +
-      (b.c ? esc(b.c) + " · " : "") +
-      GN[b.g] +
+      (cD(b) ? esc(cD(b)) + " · " : "") +
+      (KN[b.kind] || GN[b.g]) +
       " · 해발 약 " +
       b.alt +
       "m</div><h2>" +
@@ -1554,13 +1561,6 @@ setTimeout(() => {
       "</p>" +
       linkHTML(b) +
       rtButtons(b) +
-      '<div class="src">' +
-      (b.note ? esc(b.note) + (b.kind ? "" : ". ") : "") +
-      (b.kind
-        ? ""
-        : "위치·층수: 국민대 홈페이지 북악캠퍼스 안내 · 윤곽: " +
-          (b.n === "공학관" || b.n === "산학협력관" ? "공과대학 도면" : "오픈스트리트맵")) +
-      "</div>" +
       floorUI(b);
   }
   function rtButtons(b) {
@@ -1598,7 +1598,7 @@ setTimeout(() => {
     return out.length ? '<ul class="links">' + out.map((x) => "<li>" + x + "</li>").join("") + "</ul>" : "";
   }
   function floorUI(b) {
-    if (!hasFloors(b)) return "";
+    if (!hasFloors(b) || b.u) return "";
     const ks = [];
     for (let k = -b.b; k <= b.f; k++) if (k) ks.push(k);
     let h =
@@ -1644,12 +1644,9 @@ setTimeout(() => {
       h +=
         '<p class="muted">' +
         (pl
-          ? "층을 고르면 공과대학 홈페이지 평면도가 지도 위 그 층 자리에 겹쳐 보여요."
+          ? "층을 고르면 그 층 평면도가 지도 위에 겹쳐 보여요. (평면도: 국민대 공과대학 홈페이지)"
           : "층을 고르면 그 층만 진하게 보이고, 무엇이 있는지 나와요.") +
         "</p>";
-    if (pl)
-      h +=
-        '<p class="muted">평면도는 호실 번호만 남겼고(번호를 못 읽은 방은 연한 테두리), 진한 회색 띠가 복도, 점선이 복도 중심선(경로)이에요. 출처: 국민대 공과대학 홈페이지 건물 층별 도면</p>';
     return h;
   }
   const pv = document.getElementById("pv"),
@@ -2984,14 +2981,7 @@ setTimeout(() => {
             }
           };
           if (ROUTES) addRoute();
-          else
-            fetch("plans/routes.json")
-              .then((r) => r.json())
-              .then((j) => {
-                ROUTES = j;
-                addRoute();
-              })
-              .catch(() => {});
+          else ROUTES_P.then(addRoute);
         } else
           for (const [pi, poly] of b.ps.entries()) {
             if (b.ph && (k > b.ph[pi] || (k < 0 && b.ph[pi] < 6))) continue;
@@ -3712,6 +3702,7 @@ setTimeout(() => {
       rMats = [],
       rCum = [],
       rTypes = [],
+      rOutS = [],
       rPts = [],
       rRes = null;
     function planQuad(pl, yy) {
@@ -3798,6 +3789,7 @@ setTimeout(() => {
         pts = P_.map((n) => new THREE.Vector3(n.x, n.y + 0.3, n.z));
       rPts = pts;
       rTypes = res.types;
+      rOutS = res.path.slice(0, -1).map((id, k) => !!(GR.N[id].c.o && GR.N[res.path[k + 1]].c.o));
       rCum = [0];
       for (let i = 1; i < pts.length; i++) rCum.push(rCum[i - 1] + pts[i - 1].distanceTo(pts[i]));
       const cp = new THREE.CurvePath();
@@ -3875,13 +3867,25 @@ setTimeout(() => {
       if (!rPts.length) return;
       const pts = rPts;
       const bb = new THREE.Box3().setFromPoints(pts),
-        ctr = bb.getCenter(new THREE.Vector3()),
-        sz = bb.getSize(new THREE.Vector3()),
-        dd = Math.max(sz.x, sz.z, sz.y * 2) * 1.15 + 90;
+        ctr = bb.getCenter(new THREE.Vector3());
       const dir = camera.position.clone().sub(controls.target).normalize();
       if (dir.y < 0.45) {
         dir.y = 0.75;
         dir.normalize();
+      }
+      // 화면 가로·세로 시야로 각 점이 들어오는 거리를 구함(아래쪽 안내창 자리는 비워 둠)
+      const fw = new THREE.Vector3().copy(dir).negate(),
+        rt = new THREE.Vector3().crossVectors(fw, new THREE.Vector3(0, 1, 0)).normalize(),
+        up = new THREE.Vector3().crossVectors(rt, fw).normalize();
+      const tv = Math.tan((FOV0 * Math.PI) / 360),
+        th = tv * camera.aspect;
+      let dd = 120;
+      for (const p of pts) {
+        const r = p.clone().sub(ctr),
+          x = r.dot(rt),
+          y = r.dot(up),
+          z = r.dot(fw);
+        dd = Math.max(dd, -z + Math.abs(x) / (th * 0.86) + 12, -z + (y > 0 ? y / (tv * 0.82) : -y / (tv * 0.55)) + 12);
       }
       flyTo(ctr.clone().add(dir.multiplyScalar(dd)), ctr);
     }
@@ -3907,13 +3911,7 @@ setTimeout(() => {
     let NORM = null;
     async function ensureGraph() {
       if (GR) return GR;
-      if (!ROUTES) {
-        try {
-          ROUTES = await (await fetch("plans/routes.json")).json();
-        } catch (e) {
-          ROUTES = {};
-        }
-      }
+      if (!ROUTES) await ROUTES_P;
       GR = buildGraph();
       NORM = new Map();
       for (const lab of GR.DEST.keys()) NORM.set(norm(lab), lab);
@@ -4156,7 +4154,7 @@ setTimeout(() => {
       }
       tapc.innerHTML =
         '<div class="tc1"><b>' +
-        (b.c ? esc(b.c) + " " : "") +
+        (cD(b) ? esc(cD(b)) + " " : "") +
         esc(b.n) +
         "</b><span>" +
         esc(floorsText(b) || "") +
@@ -4476,6 +4474,35 @@ setTimeout(() => {
         liShow(rRes.st.length + 1);
       }
     }
+    function guideJump(s) {
+      if (!rCurve || !rRes) return;
+      const fr = fig.getBoundingClientRect();
+      if (fr.top < -60 || fr.bottom > innerHeight + 60)
+        fig.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+      if (!G || G.ph !== "go") {
+        guideStart();
+        if (!G) return;
+        G.ph = "go";
+        G.cam.copy(camera.position);
+      }
+      const g = G,
+        st = rRes.st;
+      g.s = Math.max(0, Math.min(rLen - 0.5, s));
+      g.j = 0;
+      g.k = -1;
+      while (g.k + 1 < st.length && rCum[st[g.k + 1].i0] <= g.s + 0.3) g.k++;
+      g.kd = g.k - 1;
+      g.kdT = 0;
+      g.paused = false;
+    }
+    rOut.addEventListener("click", (e) => {
+      const li = e.target.closest(".rsteps li");
+      if (!li || !rRes) return;
+      const lis = [...rOut.querySelectorAll(".rsteps li")],
+        n = lis.indexOf(li),
+        st = rRes.st;
+      guideJump(n <= 0 ? 0 : n > st.length ? rLen : rCum[st[n - 1].i0] || 0);
+    });
     function guideTick(now, dt) {
       const g = G;
       let I = 0,
@@ -4502,8 +4529,16 @@ setTimeout(() => {
         }
       } else if (g.ph === "go") {
         while (g.j < rCum.length - 2 && rCum[g.j + 1] <= g.s) g.j++;
-        const tp = rTypes[g.j],
-          vt = tp === "vert" ? Math.min(1, 5 / g.v) : tp === "entry" ? 0.5 : 1;
+        const tp = rTypes[g.j];
+        let vt = tp === "vert" ? Math.min(1, 5 / g.v) : tp === "entry" ? 0.5 : 1;
+        if (vt === 1 && rOutS[g.j] && rLen - g.s > 45) {
+          const q0 = rP(g.s),
+            q1 = rP(g.s + 22),
+            q2 = rP(g.s + 44),
+            a1 = Math.atan2(q1.z - q0.z, q1.x - q0.x),
+            a2 = Math.atan2(q2.z - q1.z, q2.x - q1.x);
+          if (Math.abs(wrapA(a2 - a1)) < 0.5) vt = 2;
+        }
         g.vf += (vt - g.vf) * (1 - Math.exp(-dt * 5));
         if (!g.paused) g.s = Math.min(rLen, g.s + dt * g.v * g.mul * g.vf);
         const p = rP(g.s),
@@ -4758,7 +4793,15 @@ setTimeout(() => {
       else if (fb) {
         window.__START = fb.i;
         setTimeout(() => {
-          select(fb.i, true);
+          select(fb.i, false);
+          {
+            const t = new THREE.Vector3(fb.x, fb.base + fb.h / 2, fb.z);
+            t.x += (HT.x - t.x) * 0.3;
+            t.z += (HT.z - t.z) * 0.3;
+            const off = camera.position.clone().sub(controls.target);
+            off.setLength(matchMedia("(max-width:900px)").matches ? 560 : 400);
+            flyTo(t.clone().add(off), t);
+          }
           rOut.innerHTML =
             '<p class="muted">출발지를 <b>' +
             esc(fb.n) +
