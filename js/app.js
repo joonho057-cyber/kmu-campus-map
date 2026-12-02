@@ -1796,32 +1796,32 @@ setTimeout(() => {
     const PAL = () =>
       isDark()
         ? {
-            bg: 0x1b1b1b,
-            ground: 0x2a2a2a,
-            bld: 0x4c4c4c,
-            unk: 0x363636,
-            selc: 0xd8d8d8,
-            edge: 0xe6e6e6,
-            ring: 0x8a8a8a,
-            cont: 0x4a4a4a,
-            road: 0x474747,
-            step: 0x8a8a8a,
-            art: 0xbdbdbd,
-            water: 0x202020,
+            bg: 0x0e141b,
+            ground: 0x1d2a23,
+            bld: 0x5b6676,
+            unk: 0x39424d,
+            selc: 0xf2b33d,
+            edge: 0xcfd8e3,
+            ring: 0x7d8a99,
+            cont: 0x2c3b32,
+            road: 0x3b414a,
+            step: 0xb08a4f,
+            art: 0xd9bf6a,
+            water: 0x2f78a8,
           }
         : {
-            bg: 0xffffff,
-            ground: 0xe4e4e1,
-            bld: 0xfdfdfd,
-            unk: 0xd0d0cd,
-            selc: 0x3a3a3a,
-            edge: 0x1a1a1a,
-            ring: 0x9a9a9a,
-            cont: 0xb4b4b0,
-            road: 0xc4c4bf,
-            step: 0x6e6e6e,
-            art: 0x4a4a4a,
-            water: 0xa9a9a6,
+            bg: 0xf4f1ea,
+            ground: 0xdbe5d3,
+            bld: 0xfbfaf6,
+            unk: 0xd9d5cc,
+            selc: 0xf2a20c,
+            edge: 0x28303a,
+            ring: 0x8f8a80,
+            cont: 0xc3cfbc,
+            road: 0xcac6bd,
+            step: 0xa77a3f,
+            art: 0xc29a2e,
+            water: 0x5d9fd0,
           };
     const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
@@ -2067,10 +2067,11 @@ setTimeout(() => {
         x = c.cv.getContext("2d"),
         W = c.cv.width,
         H = c.cv.height;
-      x.fillStyle = dk ? "#454545" : "#a4a5a0";
+      const tn = b.sport === "tennis";
+      x.fillStyle = tn ? (dk ? "#6b4a33" : "#c99a6b") : dk ? "#22504f" : "#6fa8a2";
       x.fillRect(0, 0, W, H);
-      const line = dk ? "#d8d8d8" : "#ffffff",
-        surf = dk ? "#2e2e2e" : "#8e8f8a";
+      const line = dk ? "#eef2f5" : "#ffffff",
+        surf = tn ? (dk ? "#8a5a3a" : "#b9744a") : dk ? "#2b5f8f" : "#3f7fbf";
       // (cx,cy)=중심(m), along=길이 방향이 세로(true)/가로(false), L·Wd=길이·폭(m)
       const court = (cx, cy, vert, L, Wd, kind) => {
         x.save();
@@ -2150,16 +2151,16 @@ setTimeout(() => {
       let x = fieldCv.getContext("2d");
       const X = (v) => (v + 55.5) * 10,
         Y = (v) => (32.5 - v) * 10;
-      x.fillStyle = dk ? "#4a4a4a" : "#b4b4af";
+      x.fillStyle = dk ? "#7a3f30" : "#c77b62";
       x.fillRect(0, 0, 1110, 650);
-      x.fillStyle = dk ? "#363636" : "#d3d5d0";
+      x.fillStyle = dk ? "#2d5a37" : "#7db37a";
       x.fillRect(X(-53), Y(29.6), 1060, 592);
-      x.strokeStyle = dk ? "#5e5e5e" : "#c6c6c1";
+      x.strokeStyle = dk ? "#a0604c" : "#e0a18a";
       x.lineWidth = 2;
       for (let k = 1; k < 4; k++) {
         x.strokeRect(X(-55.5 + k * 0.62), Y(32.5 - k * 0.62), (111 - k * 1.24) * 10, (65 - k * 1.24) * 10);
       }
-      x.strokeStyle = dk ? "#cfcfcf" : "#ffffff";
+      x.strokeStyle = dk ? "#e9efe9" : "#ffffff";
       x.lineWidth = 3;
       const R = (s0, t0, s1, t1) => x.strokeRect(X(s0), Y(t1), (s1 - s0) * 10, (t1 - t0) * 10);
       const arc = (s_, t_, r, a0, a1) => {
@@ -2200,15 +2201,15 @@ setTimeout(() => {
       x.lineWidth = 5;
       arc(0, 0, 8.7, 0, 7);
       x.font = "bold 64px Georgia,serif";
-      x.fillStyle = dk ? "#cfcfcf" : "#ffffff";
+      x.fillStyle = dk ? "#e9efe9" : "#ffffff";
       x.textAlign = "center";
       x.textBaseline = "middle";
       x.fillText("KMU", X(0), Y(0));
       fieldTex.needsUpdate = true;
       x = siteCv.getContext("2d");
-      x.fillStyle = dk ? "#2f2f2f" : "#d9d9d5";
+      x.fillStyle = dk ? "#2a2a22" : "#e8e2c8";
       x.fillRect(0, 0, 256, 256);
-      x.strokeStyle = dk ? "#5a5a5a" : "#9a9a95";
+      x.strokeStyle = dk ? "#8a7330" : "#d9b54a";
       x.lineWidth = 18;
       for (let k = -256; k < 512; k += 64) {
         x.beginPath();
@@ -2721,7 +2722,7 @@ setTimeout(() => {
       roadMat.color.setHex(p.road);
       stepMat.color.setHex(p.step);
       slabMat.color.setHex(p.selc);
-      routeMat.color.setHex(isDark() ? 0xffffff : 0x111111);
+      routeMat.color.setHex(isDark() ? 0xffb84d : 0xe8590c);
       applyPlanColors();
       drawGround();
       for (const m of meshes) {
@@ -2772,7 +2773,7 @@ setTimeout(() => {
           bt.setAttribute("aria-label", t);
           bt.title = t;
           const m = document.querySelector("meta[name=theme-color]");
-          if (m) m.content = d ? "#121212" : "#f3f3f1";
+          if (m) m.content = d ? "#0e141b" : "#f4f1ea";
         };
         upd();
         new MutationObserver(upd).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
@@ -3787,12 +3788,14 @@ setTimeout(() => {
       gMat.needsUpdate = true;
     }
     function routeColors() {
-      const dk = isDark();
-      if (rMats[0]) rMats[0].color.setHex(dk ? 0x111111 : 0xffffff);
-      if (rMats[1]) rMats[1].color.setHex(dk ? 0xffffff : 0x111111);
-      if (rMats[2]) rMats[2].color.setHex(dk ? 0x111111 : 0xffffff);
-      if (rMats[3]) rMats[3].color.setHex(dk ? 0xffffff : 0x111111);
-      if (rMats[4]) rMats[4].color.setHex(dk ? 0x111111 : 0xffffff);
+      const dk = isDark(),
+        A = dk ? 0xffb84d : 0xe8590c,
+        O = dk ? 0x0b0f14 : 0xffffff;
+      if (rMats[0]) rMats[0].color.setHex(O);
+      if (rMats[1]) rMats[1].color.setHex(A);
+      if (rMats[2]) rMats[2].color.setHex(O);
+      if (rMats[3]) rMats[3].color.setHex(A);
+      if (rMats[4]) rMats[4].color.setHex(O);
     }
     window.__routeTheme = routeColors;
     function drawRoute(res) {
