@@ -4134,7 +4134,10 @@ setTimeout(() => {
     const tapc = document.getElementById("tapc");
     tapc.addEventListener("click", (e) => {
       if (onRtBtn(e)) return;
-      if (e.target.closest("[data-more]"))
+      if (e.target.closest("[data-goto]")) {
+        document.getElementById("rt").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+        setTimeout(() => rTo.focus({ preventScroll: true }), reduce ? 0 : 350);
+      } else if (e.target.closest("[data-more]"))
         info.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
       else if (e.target.closest("[data-x]")) select(-1);
     });
@@ -4144,6 +4147,15 @@ setTimeout(() => {
         return;
       }
       const b = B[sel];
+      if (window.__START === sel && rFrom.value === b.n && !rTo.value) {
+        tapc.innerHTML =
+          '<div class="tc1"><b>출발 · ' +
+          (b.c ? esc(b.c) + " " : "") +
+          esc(b.n) +
+          '</b><span>여기서 출발해요</span><button type="button" class="tcx" data-x aria-label="닫기">✕</button></div><div class="tc2"><button type="button" data-goto>도착지 입력</button><button type="button" data-more>자세히</button></div><p class="tcn">지도에서 가려는 건물을 눌러 [여기로 도착]을 골라도 돼요.</p>';
+        tapc.hidden = false;
+        return;
+      }
       tapc.innerHTML =
         '<div class="tc1"><b>' +
         (b.c ? esc(b.c) + " " : "") +
@@ -4719,6 +4731,43 @@ setTimeout(() => {
             l._ty = 0;
           }
         LP.length = 0;
+      }
+    }
+    // 주소로 출발지·도착지 정하기: ?from=S2(건물 코드) 또는 ?from=미래관, ?to=… 도 같음. 둘 다 있으면 바로 길 찾기
+    {
+      const qs = new URLSearchParams(location.search),
+        find = (v) => {
+          if (!v) return null;
+          v = v.trim();
+          const u = v.toUpperCase();
+          return B.find((b) => !b.nolist && !b.hid && ((b.c && b.c.toUpperCase() === u) || b.n === v)) || null;
+        };
+      const ro = (w) => {
+        const c = w.charCodeAt(w.length - 1);
+        if (c >= 0xac00 && c <= 0xd7a3) {
+          const j = (c - 0xac00) % 28;
+          return j === 0 || j === 8 ? "로" : "으로";
+        }
+        return "1780".includes(w.slice(-1)) && w.slice(-1) !== "0" ? "로" : /[2459]$/.test(w) ? "로" : "으로";
+      };
+      const fv = qs.get("from") || qs.get("출발"),
+        tv = qs.get("to") || qs.get("도착"),
+        fb = find(fv),
+        tb = find(tv);
+      if (fv) rFrom.value = fb ? fb.n : fv.trim();
+      if (tv) rTo.value = tb ? tb.n : tv.trim();
+      if (rFrom.value && rTo.value) setTimeout(() => runRoute(), 700);
+      else if (fb) {
+        window.__START = fb.i;
+        setTimeout(() => {
+          select(fb.i, true);
+          rOut.innerHTML =
+            '<p class="muted">출발지를 <b>' +
+            esc(fb.n) +
+            "</b>" +
+            ro(fb.n) +
+            " 정해 두었어요. 도착지를 입력하거나 지도에서 가려는 건물을 눌러 [여기로 도착]을 고르세요.</p>";
+        }, 700);
       }
     }
     requestAnimationFrame(loop);

@@ -650,3 +650,7 @@ header{align-items:center}
   .hint{font-size:12px}
   #gHud .grow{padding:6px 8px}#gHud .gtx{font-size:14px}#gHud button{min-height:32px}
 }
+
+/* 주소로 출발지를 정했을 때 지도 위 안내창 */
+#tapc .tcn{margin:6px 0 0;font-size:12px;color:var(--mute)}
+#tapc [data-goto]{background:var(--ink);color:var(--panel)}
