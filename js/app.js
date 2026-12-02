@@ -877,6 +877,7 @@ setTimeout(() => {
     {
       c: "",
       n: "공사현장",
+      nolab: 1,
       lvOf: ["경상·경영·국제관", 16],
       g: "A",
       kind: "site",
@@ -2777,6 +2778,16 @@ setTimeout(() => {
     }
     matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
 
+    let labT = 0,
+      labMv = 0,
+      labSt = 0;
+    const labM = new Float32Array(16);
+    B.forEach((b) => {
+      let a = 0;
+      for (const q of b.ps || [])
+        for (let i = 0, j = q.length - 1; i < q.length; j = i++) a += (q[j][0] + q[i][0]) * (q[j][1] - q[i][1]);
+      b.pri = Math.abs(a / 2);
+    });
     const labs = B.map((b) => {
       const d = document.createElement("div");
       d.className = "lab" + (b.kind ? " sm" : "");
@@ -4645,27 +4656,68 @@ setTimeout(() => {
             l._w = l.offsetWidth;
             l._h = l.offsetHeight;
           }
-          LP.push({ l, x: ((v.x + 1) / 2) * W, y: ((1 - v.y) / 2) * Hh, w: l._w, h: l._h, s: b.i === sel ? 1 : 0 });
+          LP.push({
+            l,
+            x: ((v.x + 1) / 2) * W,
+            y: ((1 - v.y) / 2) * Hh,
+            w: l._w,
+            h: l._h,
+            s: b.i === sel ? 1 : 0,
+            pr: b.pri || 0,
+          });
         }
-        // 겹치는 이름표는 위로 비켜 쌓기(선택한 건물, 화면 아래쪽 이름표가 먼저 자리를 잡음)
-        LP.sort((p, q) => q.s - p.s || q.y - p.y);
-        const pl = [];
-        for (const p of LP) {
-          let y = p.y;
-          for (let k = 0; k < 4; k++) {
-            const h = pl.find(
-              (r) =>
-                p.x - p.w / 2 < r.x + r.w / 2 + 2 &&
-                p.x + p.w / 2 > r.x - r.w / 2 - 2 &&
-                y - p.h < r.y + 1 &&
-                y > r.y - r.h - 1,
-            );
-            if (!h) break;
-            y = h.y - h.h - 2;
+        // 겹치는 이름표는 위로 비켜 쌓기. 화면을 돌리는 동안에는 비킨 높이를 그대로 두고(흔들림 없음),
+        // 멈추면(0.2초) 다시 계산해 부드럽게 옮김. 한 번 비킨 이름표는 여유가 생겨야 제자리로 돌아옴
+        const tN = performance.now(),
+          kk = labT ? 1 - Math.exp(-Math.min(0.1, (tN - labT) / 1000) * 9) : 1;
+        labT = tN;
+        const me = camera.matrixWorld.elements;
+        let mv = 0;
+        for (let q = 0; q < 16; q++) mv += Math.abs(me[q] - labM[q]);
+        if (mv > 1e-4) {
+          labMv = tN;
+          labM.set(me);
+        }
+        if (tN - labMv > 200 || tN - labSt > 900) {
+          labSt = tN;
+          // 화면 아래쪽 이름표가 먼저 자리를 잡되, 높이 차가 12px 안이면 지난번 순서를 그대로(순서가 뒤바뀌며 튀지 않게)
+          LP.sort((p, q) => q.s - p.s || (Math.abs(q.y - p.y) < 12 ? (p.l._rk ?? 1e3) - (q.l._rk ?? 1e3) : q.y - p.y));
+          LP.forEach((p, k) => {
+            p.l._rk = k;
+          });
+          const pl = [];
+          for (const p of LP) {
+            const m = (p.l._ty || 0) < -0.5 ? 6 : 2;
+            let y = p.y;
+            for (let k = 0; k < 5; k++) {
+              const h = pl.find(
+                (r) =>
+                  p.x - p.w / 2 < r.x + r.w / 2 + m &&
+                  p.x + p.w / 2 > r.x - r.w / 2 - m &&
+                  y - p.h < r.y + m &&
+                  y > r.y - r.h - m,
+              );
+              if (!h) break;
+              y = Math.min(y, h.y - h.h - 2) - (h.y - h.h - 2 >= y ? 1 : 0);
+            }
+            pl.push({ x: p.x, y, w: p.w, h: p.h });
+            p.l._ty = y - p.y;
           }
-          pl.push({ x: p.x, y, w: p.w, h: p.h });
-          p.l.style.transform = "translate(" + p.x.toFixed(1) + "px," + y.toFixed(1) + "px) translate(-50%,-100%)";
         }
+        for (const p of LP) {
+          const l = p.l;
+          if (l._off || l._dy === undefined) {
+            l._dy = l._ty || 0;
+            l._off = 0;
+          } else l._dy += ((l._ty || 0) - l._dy) * kk;
+          l.style.transform =
+            "translate(" + p.x.toFixed(1) + "px," + (p.y + l._dy).toFixed(1) + "px) translate(-50%,-100%)";
+        }
+        for (const l of labs)
+          if (l.classList.contains("off")) {
+            l._off = 1;
+            l._ty = 0;
+          }
         LP.length = 0;
       }
     }
