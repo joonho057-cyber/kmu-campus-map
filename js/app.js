@@ -619,10 +619,17 @@ setTimeout(() => {
       f: 6,
       b: 1,
       g: "N",
+      nolab: 1,
+      sub: [
+        ["N7", "경상관", 0],
+        ["N8", "국제관", 1],
+        ["N9", "콘서트홀", 2],
+        ["N10", "경영관", 3],
+      ],
       ps: [P(OSM[53]), P(OSM[54]), P(OSM[6]), P(OSM[9]), P(OSM.LK1), P(OSM.LK2)],
       ph: [6, 6, 5, 6, 2, 3],
       one: 1,
-      t: "북서쪽부터 경상관, 국제관, 콘서트홀(태양광 지붕의 5층 동), 경영관 순서로 이어진 건물이에요. 경상관과 국제관 사이는 낮은 연결동으로 이어져요. 경상대학·경영대학 강의실이 있어요.",
+      t: "북서쪽부터 경상관(N7), 국제관(N8), 콘서트홀(N9, 태양광 지붕의 5층 동), 경영관(N10) 순서로 이어진 건물이에요. 경상관과 국제관 사이는 낮은 연결동으로 이어져요. 경상대학·경영대학 강의실이 있어요.",
     },
     // lvOf: [기준 건물, 차이(m)] — 그 건물 바닥 높이에 맞춰 이 건물 터 높이를 정함(위성 지형이 실제보다 낮게 나온 곳)
     {
@@ -2811,6 +2818,34 @@ setTimeout(() => {
       labWrap.appendChild(d);
       return d;
     });
+    // 여러 동으로 된 건물은 동마다 이름표(누르면 그 건물을 고름)
+    const SLAB = [];
+    for (const b of B)
+      if (b.sub)
+        for (const [c, n, pi] of b.sub) {
+          const d = document.createElement("div");
+          d.className = "lab tap";
+          d.innerHTML = "<b>" + esc(c) + "</b><span>" + esc(n) + "</span>";
+          d.addEventListener("click", (e) => {
+            e.stopPropagation();
+            select(b.i, true);
+          });
+          labWrap.appendChild(d);
+          const q = b.ps[pi];
+          let cx = 0,
+            cz = 0;
+          for (const v of q) {
+            cx += v[0];
+            cz += v[1];
+          }
+          SLAB.push({
+            l: d,
+            b,
+            x: cx / q.length,
+            z: cz / q.length,
+            y: (b.pl ? b.pl[pi] : b.base) + (b.ph ? b.ph[pi] * FH : b.h) + 3,
+          });
+        }
     let showLab = true;
     const bLab = document.getElementById("bLab"),
       bPath = document.getElementById("bPath");
@@ -2832,6 +2867,10 @@ setTimeout(() => {
       if (typeof labs !== "undefined")
         labs.forEach((l) => {
           l._w = 0;
+        });
+      if (typeof SLAB !== "undefined")
+        SLAB.forEach((s) => {
+          s.l._w = 0;
         });
       renderer.setSize(W, Hh, false);
       camera.aspect = W / Hh;
@@ -3955,6 +3994,7 @@ setTimeout(() => {
           }
       }
       for (const b of B) if (b.c && b.c !== "P" && GR.DEST.has(b.n)) NORM.set(norm(b.c), b.n);
+      for (const b of B) if (b.sub && GR.DEST.has(b.n)) for (const [c] of b.sub) NORM.set(norm(c), b.n);
       rList.innerHTML = [...GR.DEST.keys()]
         .sort((a, b) => a.localeCompare(b, "ko", { numeric: true }))
         .map((l) => '<option value="' + esc(l) + '">')
@@ -4725,6 +4765,30 @@ setTimeout(() => {
             pr: b.pri || 0,
           });
         }
+        for (const sl of SLAB) {
+          const l = sl.l,
+            b = sl.b;
+          l.classList.toggle("on", b.i === sel);
+          v.set(sl.x, sl.y, sl.z).project(camera);
+          if (v.z > 1 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1) {
+            l.classList.add("off");
+            continue;
+          }
+          l.classList.remove("off");
+          if (!l._w) {
+            l._w = l.offsetWidth;
+            l._h = l.offsetHeight;
+          }
+          LP.push({
+            l,
+            x: ((v.x + 1) / 2) * W,
+            y: ((1 - v.y) / 2) * Hh,
+            w: l._w,
+            h: l._h,
+            s: b.i === sel ? 1 : 0,
+            pr: b.pri || 0,
+          });
+        }
         // 겹치는 이름표는 위로 비켜 쌓기. 화면을 돌리는 동안에는 비킨 높이를 그대로 두고(흔들림 없음),
         // 멈추면(0.2초) 다시 계산해 부드럽게 옮김. 한 번 비킨 이름표는 여유가 생겨야 제자리로 돌아옴
         const tN = performance.now(),
@@ -4776,6 +4840,11 @@ setTimeout(() => {
           if (l.classList.contains("off")) {
             l._off = 1;
             l._ty = 0;
+          }
+        for (const sl of SLAB)
+          if (sl.l.classList.contains("off")) {
+            sl.l._off = 1;
+            sl.l._ty = 0;
           }
         LP.length = 0;
       }
