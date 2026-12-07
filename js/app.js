@@ -543,12 +543,23 @@ setTimeout(() => {
       t: "tunnel",
       hid: 1,
       a: "예술관",
-      fa: -1,
+      fa: 1,
       b: "경상·경영·국제관",
       bn: "경영관",
       fb: -1,
       pa: [60.72, 75.01],
       pb: [72, 59.7],
+    },
+    {
+      t: "tunnel",
+      hid: 1,
+      lt: "연결 통로",
+      a: "예술관",
+      fa: -2,
+      b: "미래관",
+      fb: 2,
+      pa: [56, 121],
+      pb: [47.4, 133.28],
     },
     { t: "tunnel", hid: 1, a: "대주차장", fa: -1, b: "종합복지관", fb: 3, pa: [-74.71, 65.22], pb: [-77.1, 68.57] },
     { t: "tunnel", hid: 1, a: "대주차장", fa: -2, b: "종합복지관", fb: 2, pa: [-74.71, 65.22], pb: [-77.1, 68.57] },
@@ -1594,7 +1605,8 @@ setTimeout(() => {
       if (l.t === "bridge") out.push("구름다리: " + l.f[0] + "~" + l.f[l.f.length - 1] + "층 ↔ " + esc(o) + " 같은 층");
       else
         out.push(
-          "지하 통로: " +
+          (l.lt || "지하 통로") +
+            ": " +
             (me ? fLab(l.fa) : (l.bn ? l.bn + " " : "") + fLab(l.fb)) +
             " ↔ " +
             esc(o) +
@@ -3515,7 +3527,7 @@ setTimeout(() => {
     const wAdj = (u, v, w, et) => {
       let x = w;
       if (RO.noStair && et === "step") x = x * 40 + 500;
-      if (RO.dry && GR.N[u].c.o && GR.N[v].c.o) x *= 6;
+      if (RO.dry && GR.N[u].c.o && GR.N[v].c.o) x *= 12;
       return x;
     };
     function dij(s, t, ban) {
@@ -3626,7 +3638,16 @@ setTimeout(() => {
           continue;
         }
         if (t === "bridge" || t === "tunnel") {
-          out.push({ k: t, a: a.c.b, b: b2.c.b, f: a.c.f, fb: b2.c.f, d: dist3(a, b2), i0: i, u: 1 });
+          const lk =
+            t === "tunnel"
+              ? LINKS.find(
+                  (l) =>
+                    l.t === "tunnel" &&
+                    ((l.a === a.c.b && l.fa === a.c.f && l.b === b2.c.b && l.fb === b2.c.f) ||
+                      (l.b === a.c.b && l.fb === a.c.f && l.a === b2.c.b && l.fa === b2.c.f)),
+                )
+              : null;
+          out.push({ k: t, a: a.c.b, b: b2.c.b, f: a.c.f, fb: b2.c.f, d: dist3(a, b2), i0: i, u: 1, lt: lk && lk.lt });
           i++;
           continue;
         }
@@ -3722,8 +3743,9 @@ setTimeout(() => {
           return "구름다리로 " + disp(s.a) + " → " + disp(s.b) + " (" + fLab(s.f) + ")";
         case "tunnel":
           return (
-            "지하 통로로 " +
-            disp(s.a) +
+            (s.lt || "지하 통로") +
+            "로 " +
+            (s.a === GKn ? "경영관" : disp(s.a)) +
             " " +
             fLab(s.f) +
             " → " +
