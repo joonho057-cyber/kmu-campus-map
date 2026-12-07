@@ -3779,7 +3779,79 @@ setTimeout(() => {
       rTypes = [],
       rOutS = [],
       rPts = [],
-      rRes = null;
+      rRes = null,
+      rEK = [],
+      rLC = new Map(),
+      rCore = null;
+    // 길 안내 선을 건물마다 다른 색으로(네이버 지도 대중교통 노선처럼). 바깥 길은 기본 선 색
+    // 건물 순서대로 빨강 → 노랑 → 초록 → 파랑(다섯 번째부터 다시 빨강), 바깥 길은 흰색(밝은 화면에서는 검정)
+    const RPAL = () =>
+      isDark() ? ["#ff453a", "#ffd60a", "#30d158", "#0a84ff"] : ["#e0262b", "#e8b100", "#1a9e48", "#0062e6"];
+    const outCol = () => (isDark() ? "#ffffff" : "#151515");
+    function legKeys(res) {
+      const P_ = res.path.map((i) => GR.N[i]),
+        ks = [];
+      for (let k = 0; k < P_.length - 1; k++) {
+        const a = P_[k],
+          b = P_[k + 1],
+          t = res.types[k];
+        ks.push(
+          a.c.o && b.c.o
+            ? ""
+            : (t === "tunnel" || t === "bridge") && b.c.b
+              ? b.c.b
+              : a.c.o
+                ? b.c.b || ""
+                : a.c.b || b.c.b || "",
+        );
+      }
+      return ks;
+    }
+    function setLegs(res) {
+      rEK = legKeys(res);
+      rLC = new Map();
+      for (const k of rEK) if (k && !rLC.has(k)) rLC.set(k, rLC.size);
+    }
+    const legCol = (k) => (k ? RPAL()[rLC.get(k) % 4] : outCol());
+    const legInk = (k) => (k && rLC.get(k) % 4 === 1 ? "#111" : "#fff");
+    // 구간 목록: [{k,t(초)}] 같은 건물이 이어지면 한 구간
+    function legList(res) {
+      const P_ = res.path.map((i) => GR.N[i]),
+        L = [];
+      for (let k = 0; k < P_.length - 1; k++) {
+        const a = P_[k],
+          b = P_[k + 1],
+          h = Math.hypot(b.x - a.x, b.z - a.z),
+          dy = Math.abs(b.y - a.y),
+          t = h / 1.2 + (dy > 0.5 ? (dy / FH) * 12 : 0),
+          key = rEK[k];
+        if (L.length && L[L.length - 1].k === key) L[L.length - 1].t += t;
+        else L.push({ k: key, t });
+      }
+      return L.filter((l) => l.t > 2);
+    }
+    function paintRoute() {
+      if (!rCore) return;
+      const g = rCore.geometry,
+        pa = g.attributes.position,
+        R = 9,
+        n = pa.count,
+        seg = n / R - 1;
+      let col = g.attributes.color;
+      if (!col) {
+        col = new THREE.BufferAttribute(new Float32Array(n * 3), 3);
+        g.setAttribute("color", col);
+      }
+      const c = new THREE.Color();
+      let k = 0;
+      for (let i = 0; i <= seg; i++) {
+        const s = (i / seg) * rLen;
+        while (k < rCum.length - 2 && rCum[k + 1] < s) k++;
+        c.set(legCol(rEK[k]));
+        for (let j = 0; j < R; j++) col.setXYZ(i * R + j, c.r, c.g, c.b);
+      }
+      col.needsUpdate = true;
+    }
     function planQuad(pl, yy) {
       const c = pl.c,
         g = new THREE.BufferGeometry();
@@ -3823,6 +3895,7 @@ setTimeout(() => {
     function clearRoute() {
       if (G) stopGuide();
       hudHide();
+      rCore = null;
       if (RG) {
         scene.remove(RG);
         RG.traverse((o) => {
@@ -3850,7 +3923,8 @@ setTimeout(() => {
     function routeColors() {
       const dk = isDark();
       if (rMats[0]) rMats[0].color.setHex(dk ? 0x111111 : 0xffffff);
-      if (rMats[1]) rMats[1].color.setHex(dk ? 0xffffff : 0x111111);
+      if (rMats[1]) rMats[1].color.setHex(0xffffff);
+      paintRoute();
       if (rMats[2]) rMats[2].color.setHex(dk ? 0x111111 : 0xffffff);
       if (rMats[3]) rMats[3].color.setHex(dk ? 0xffffff : 0x111111);
       if (rMats[4]) rMats[4].color.setHex(dk ? 0x111111 : 0xffffff);
@@ -3882,7 +3956,9 @@ setTimeout(() => {
         return m;
       };
       mk(new THREE.TubeGeometry(cp, seg, 1.3, 8, false), 20, 1.3);
-      mk(new THREE.TubeGeometry(cp, seg, 0.7, 8, false), 21, 0.7);
+      setLegs(res);
+      rCore = mk(new THREE.TubeGeometry(cp, seg, 0.7, 8, false), 21, 0.7);
+      rCore.material.vertexColors = true;
       const s0 = pts[0],
         e0 = pts[pts.length - 1];
       const ring = mk(new THREE.SphereGeometry(2.6, 20, 14), 22);
@@ -4118,6 +4194,48 @@ setTimeout(() => {
             (wet < 5 ? "비 맞는 구간이 없어요." : "비 맞는 구간 약 " + Math.max(5, Math.round(wet / 5) * 5) + "m") +
             "</p>"
           : "");
+      setLegs(res);
+      const LG = legList(res),
+        LT = LG.reduce((a, l) => a + l.t, 0) || 1,
+        lnm = (k) => (k ? (k === GKn ? "경상·경영·국제관" : disp(k)) : "바깥 길");
+      const lbar =
+        LG.length > 1
+          ? '<div class="lbar" aria-hidden="true">' +
+            LG.map((l) => {
+              const mm = Math.max(1, Math.round((min * l.t) / LT));
+              return (
+                '<i class="' +
+                (l.k ? "" : "o") +
+                '" style="flex:' +
+                l.t.toFixed(1) +
+                " 1 0" +
+                (l.k ? ";background:" + legCol(l.k) + ";color:" + legInk(l.k) : "") +
+                '" title="' +
+                esc(lnm(l.k)) +
+                " 약 " +
+                mm +
+                '분">' +
+                (l.t / LT > 0.09 ? mm + "분" : "") +
+                "</i>"
+              );
+            }).join("") +
+            '</div><p class="llg">' +
+            LG.map(
+              (l) =>
+                '<span><i class="' +
+                (l.k ? "" : "o") +
+                '"' +
+                (l.k ? ' style="background:' + legCol(l.k) + '"' : "") +
+                "></i>" +
+                esc(lnm(l.k)) +
+                "</span>",
+            ).join("<em>→</em>") +
+            "</p>"
+          : "";
+      const sDot = (x) => {
+        const k = x.i0 != null ? rEK[x.i0] : "";
+        return '<i class="lc' + (k ? "" : " o") + '"' + (k ? ' style="background:' + legCol(k) + '"' : "") + "></i>";
+      };
       rOut.innerHTML =
         '<p class="rsum"><b>약 ' +
         min +
@@ -4126,13 +4244,16 @@ setTimeout(() => {
         "m" +
         (fl ? " · 층 이동 " + fl + "개 층" : "") +
         "</p>" +
+        lbar +
         optNote +
         '<div class="rbtns gbtns"><button type="button" data-g="play">안내 다시 보기</button><button type="button" data-g="fit">전체 경로 보기</button></div><ol class="rsteps"><li>출발: ' +
         esc(a.label) +
         "</li>" +
         st
           .map((s) =>
-            s.u ? '<li class="sc"><b>' + esc(stepText(s)) + "</b></li>" : "<li>" + esc(stepText(s)) + "</li>",
+            s.u
+              ? '<li class="sc">' + sDot(s) + "<b>" + esc(stepText(s)) + "</b></li>"
+              : "<li>" + sDot(s) + esc(stepText(s)) + "</li>",
           )
           .join("") +
         "<li>도착: " +
@@ -4299,6 +4420,7 @@ setTimeout(() => {
     function hudHide() {
       hud.hidden = true;
       fig.classList.remove("guiding");
+      hud.style.setProperty("--lc", "transparent");
     }
     hud.addEventListener("click", (e) => {
       const b = e.target.closest("[data-g]");
@@ -4636,6 +4758,7 @@ setTimeout(() => {
         if (g.kd < g.k && now - g.kdT > 900) {
           g.kd++;
           g.kdT = now;
+          hud.style.setProperty("--lc", st[g.kd].i0 != null ? legCol(rEK[st[g.kd].i0]) : "transparent");
           hudSet(
             g.kd + 1 + "/" + st.length + " · " + stepText(st[g.kd]),
             null,

@@ -656,3 +656,15 @@ header{align-items:center}
 #tapc [data-goto]{background:var(--ink);color:var(--panel)}
 /* 단계 목록을 누르면 그 단계로 */
 .rsteps li{cursor:pointer}
+
+/* 길 안내: 건물마다 다른 색(구간 막대·단계 표시·안내창 왼쪽 줄) */
+.lbar{display:flex;gap:2px;height:20px;margin:8px 0 4px}
+.lbar i{display:flex;align-items:center;justify-content:center;min-width:4px;font-style:normal;font-size:11px;font-weight:700;color:#111;border-radius:10px;overflow:hidden;white-space:nowrap}
+.lbar i.o{background:var(--ink);color:var(--panel)}
+.llg{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:0 0 6px;font-size:12px;color:var(--mute)}
+.llg span{display:inline-flex;align-items:center;gap:4px}
+.llg em{font-style:normal;opacity:.6}
+.llg i,.rsteps i.lc{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}
+.llg i.o,.rsteps i.lc.o{background:var(--ink)}
+.rsteps i.lc{margin-right:6px;vertical-align:-1px}
+#gHud .grow{box-shadow:inset 5px 0 0 var(--lc,transparent)}
